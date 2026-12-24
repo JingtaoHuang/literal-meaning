@@ -86,8 +86,8 @@ button{font:inherit;color:inherit}
 
 /* ---------- game ---------- */
 #scr-game{gap:4px}
-.hud{display:flex;align-items:center;gap:10px;padding:10px 12px 0;flex:none}
-.progress{display:flex;gap:6px;flex:1;justify-content:center;list-style:none;margin:0;padding:0;min-width:0}
+.hud{display:flex;align-items:center;gap:10px;padding:10px 12px 0;flex:none;position:relative}
+.progress{display:flex;gap:6px;flex:1;justify-content:center;list-style:none;margin:0;padding:0;min-width:0;position:relative;z-index:1}
 .progress li{width:28px;height:28px;border:2px solid var(--ink);display:grid;place-items:center;font:700 13px var(--serif);background:var(--paper);flex:none;transition:.25s}
 .progress li:nth-child(odd){transform:rotate(-3deg)}.progress li:nth-child(even){transform:rotate(2deg)}
 .progress li.done{background:var(--ink);color:var(--paper)}
@@ -96,7 +96,7 @@ button{font:inherit;color:inherit}
 .progress li.lock{opacity:.35;border-style:dashed}
 .score{font-family:var(--serif);font-weight:900;font-size:22px;min-width:4.2em;text-align:right;font-variant-numeric:tabular-nums}
 .score small{font-size:12px;font-weight:400;margin-left:2px;color:var(--muted)}
-.combo{font-size:12px;font-weight:700;background:var(--red);color:#fff;padding:3px 8px;transform:rotate(-4deg);display:none;white-space:nowrap}
+.combo{font-size:12px;font-weight:700;background:var(--red);color:#fff;padding:3px 8px;transform:rotate(-4deg);display:none;white-space:nowrap;position:absolute;right:64px;top:calc(100% + 4px);z-index:7;pointer-events:none;box-shadow:var(--shadow)}
 .combo.show{display:inline-block;animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
 .card{display:flex;align-items:center;gap:18px;padding:6px 18px 2px;flex:none;max-width:1140px;width:100%;margin:0 auto}
 .lvno{font-family:var(--serif);font-size:13px;writing-mode:vertical-rl;letter-spacing:.2em;border:2px solid var(--ink);padding:6px 3px;background:var(--paper);flex:none}
@@ -323,6 +323,9 @@ html.embed-auto .screen,html.embed-auto .overlay,html.embed-auto #fx,html.embed-
 .sb-enchanting{filter:saturate(1.12);transition:filter .3s}
 .sb-toast{width:100%;max-width:860px;background:var(--ink);color:var(--paper);padding:9px 14px;font-size:14.5px;font-weight:600;line-height:1.5;min-height:40px;text-align:center;border-radius:2px;border:2px solid var(--ink);box-shadow:3px 3px 0 rgba(29,27,25,.14);transition:background .2s;letter-spacing:.03em}
 .sb-toast.flash{background:var(--red)}
+.sb-block-toast{position:fixed;left:50%;top:18%;transform:translate(-50%,-12px);z-index:60;background:var(--red);color:#fff;padding:12px 20px;font-size:16px;font-weight:900;letter-spacing:.04em;border:2px solid var(--ink);box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:min(92vw,520px);text-align:center}
+.sb-block-toast.show{opacity:1;transform:translate(-50%,0)}
+.sb-input.shake{animation:shake .32s}
 .sb-cols{display:grid;grid-template-columns:1fr 1.32fr 1.15fr;gap:14px;align-items:start}
 .sb-panel h3,.sb-fav-panel h3{margin:0 0 10px;font:900 17px var(--serif);letter-spacing:.14em;border-bottom:2px solid var(--ink);padding-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .sb-panel h3 small,.sb-fav-panel h3 small{font:400 12px var(--sans);color:var(--muted);letter-spacing:.05em}
@@ -618,6 +621,7 @@ html.embed-auto .screen,html.embed-auto .overlay,html.embed-auto #fx,html.embed-
             <g id="sb-enchant-layer" pointer-events="none"></g>
           </g>
         </svg>
+        <div class="sb-block-toast" id="sb-block-toast" role="alert" aria-live="assertive"></div>
         <div class="sb-toast" id="sb-toast" role="status" aria-live="polite">点击或拖拽画中物件，触发字面动作、物理回弹与连锁反应</div>
       </div>
     </div>
@@ -1085,7 +1089,7 @@ const LEVELS=[
       return{o,f,legs,x,y,tx:x,ty:y,mode:'wander',timer:rand(2.6,5),hole:null,sp:rand(40,52),face:-1};}
     sheep.push(Object.assign(makeSheep(X0+40,252),{mode:'toHole',hole:holes[0],sp:60}));
     [[340,180],[420,300],[520,200],[360,350],[540,360]].forEach(([x,y])=>sheep.push(makeSheep(x,y)));
-    let lost=0,firstLost=false,ended=false;
+    let lost=0,firstLost=false,ended=false,nextReplenish=4;
     function randTarget(s){s.tx=rand(X0+30,X1-30);s.ty=rand(Y0+30,Y1-30);}
     c.loop(dt=>{
       for(const s of sheep){if(s.mode==='gone')continue;let tx=s.tx,ty=s.ty,sp=s.sp;
@@ -1099,7 +1103,7 @@ const LEVELS=[
     });
     function onLost(){lost++;lostTxt.textContent=`已亡：${lost} 只`;
       if(!firstLost){firstLost=true;c.say('亡羊 ×1 ——字面前提已满足。现在：补牢！');}
-      else if(lost>=4){c.mistake('羊快跑光了！管理局紧急调来一批新羊。');sheep.forEach(s=>{if(s.mode==='gone'){s.mode='wander';s.x=rand(330,520);s.y=rand(170,340);s.timer=rand(3,5);randTarget(s);s.o.style.display='';}});lost=1;lostTxt.textContent='已亡：1 只（补发）';}
+      else if(lost>=nextReplenish){nextReplenish+=4;c.mistake('羊快跑光了！管理局紧急调来一批新羊。');sheep.forEach(s=>{if(s.mode==='gone'){s.mode='wander';s.x=rand(330,520);s.y=rand(170,340);s.timer=rand(3,5);randTarget(s);s.o.style.display='';}});lostTxt.textContent=`已亡：${lost} 只（已补发）`;}
       else c.say(pick(['又亡了一只！补快点。','字面上一只就够了，不用这么多！']));}
     function plankAt(h,parent){const g=S('g',{transform:`translate(${h.x},${h.y}) rotate(${h.v?90:0})`},parent);S('rect',{x:-42,y:-9,width:84,height:18,rx:3,fill:'#c89462',stroke:INK,'stroke-width':3},g);S('circle',{cx:-32,cy:0,r:2.6,fill:INK},g);S('circle',{cx:32,cy:0,r:2.6,fill:INK},g);return g;}
     function place(h){
@@ -1108,16 +1112,17 @@ const LEVELS=[
       h.patched=true;h.el.remove();plankAt(h,root).classList.add('pop');sfx.hammer();c.after(130,sfx.hammer);c.burstAt(h.x,h.y,{n:12,colors:[WOOD,'#8b6239',PAPER],speed:200});c.act();vibrate(12);
       const left=holes.filter(x=>!x.patched).length;
       if(left)c.say(`补上一个！还剩 ${left} 个洞。`);
-      else{ended=true;arrows.remove();c.say('牢已补好。剩下的羊表示：很有安全感。');sheep.forEach(s=>{if(s.mode!=='gone'){s.mode='wander';s.f.classList.add('hop');}});c.win(1400);}
+      else{ended=true;arrows.remove();c.run.quipOverride=`羊虽丢了${lost}只，羊圈总算钉牢了。经管理局鉴定：这是整本档案里少有的、按字面执行后居然没把局面搞砸的成语。`;c.say('牢已补好。剩下的羊表示：很有安全感。');sheep.forEach(s=>{if(s.mode!=='gone'){s.mode='wander';s.f.classList.add('hop');}});c.win(1400);}
       return true;}
     let drag=null;
     c.on(pile,'pointerdown',e=>{e.preventDefault();e.stopPropagation();const p=c.pt(e);drag=S('g',{transform:`translate(${p.x},${p.y})`},dragLayer);const r=S('g',{},drag);S('rect',{x:-42,y:-9,width:84,height:18,rx:3,fill:'#c89462',stroke:INK,'stroke-width':3},r);drag._r=r;sfx.click();c.act();});
     c.on(window,'pointermove',e=>{if(!drag)return;const p=c.pt(e);drag.setAttribute('transform',`translate(${p.x},${p.y})`);const h=holes.find(h=>!h.patched&&dist(h.x,h.y,p.x,p.y)<80);drag._r.setAttribute('transform',h&&h.v?'rotate(90)':'');});
     const drop=e=>{if(!drag)return;const p=c.pt(e);const d=drag;drag=null;const h=holes.filter(h=>!h.patched).sort((a,b)=>dist(a.x,a.y,p.x,p.y)-dist(b.x,b.y,p.x,p.y))[0];
-      if(h&&dist(h.x,h.y,p.x,p.y)<80){d.remove();place(h);}else{c.tween(350,k=>d.setAttribute('opacity',1-k),()=>d.remove());}};
+      if(h&&dist(h.x,h.y,p.x,p.y)<80){d.remove();place(h);}else{c.say('没对准破洞，木板掉地上了——拖到红色虚线框上再松手。');c.tween(350,k=>d.setAttribute('opacity',1-k),()=>d.remove());}};
     c.on(window,'pointerup',drop);c.on(window,'pointercancel',drop);
     holes.forEach(h=>{c.on(h.el,'keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();place(h);const nx=holes.find(x=>!x.patched);if(nx)nx.el.focus();}});
-      c.on(h.el,'pointerdown',e=>{e.stopPropagation();c.say('从左下角拖一块木板过来。');});});
+      c.on(h.el,'pointerdown',e=>{e.stopPropagation();restart(h.el,'wiggle');c.say(lost===0?'先等一只羊亡了，再拖木板补牢——字面顺序不能乱。':'光点破洞没用：从左下角拖一块木板过来，松手钉上。');});
+      c.on(h.el,'click',e=>{e.stopPropagation();c.say(lost===0?'羊还没亡呢，先亡羊、再补牢。':'拖木板到破洞上松手，才能钉牢。');});});
   }},
 
 /* ---------------- 4 对牛弹琴 : rhythm ---------------- */
@@ -1166,17 +1171,20 @@ const LEVELS=[
     S('text',{x:716,y:146,'text-anchor':'middle','font-size':15,'font-weight':900,fill:INK,stroke:'#eef0d8','stroke-width':4,'paint-order':'stroke',text:'小牛：感动值同上'},root);
     const prompt=S('text',{x:430,y:232,'text-anchor':'middle','font-size':24,'font-weight':900,fill:INK,class:'blink-slow','pointer-events':'none',text:'敲任意一根弦，开始演奏'},root);
     const melody=[[2,0],[2,1],[3,2],[4,3],[4,4],[3,5],[2,6],[3,8],[2,9],[1,10],[0,11],[1,12],[2,13],[2,15]];
-    let started=false,songT=0,notes=[],hits=0,beat=.5,TRAVEL=2.1,W1=.11,W2=.2,slow=false,pass=0,ended=false;
+    let started=false,songT=0,notes=[],hits=0,beat=.5,TRAVEL=2.1,W1=.11,W2=.2,slow=false,pass=0,ended=false,wrongStreak=0,lockUntil=0,lastStrum=0;c.run.scoreFloor=100;c.run.extraPenalty=0;
     const speed=()=>(740-HITX)/TRAVEL;
     function newSong(){notes.forEach(n=>n.el.remove());notes=melody.map(([s,b])=>({s,t:1.2+b*beat,el:null,done:false}));songT=0;}
     c.guide=()=>{slow=true;W1=.15;W2=.3;if(!started){beat=.68;}c.say(started?'节拍器已调慢——下一遍生效。':'节拍器已调慢。');};
     const reacts=[()=>{restart(eyes,'vib');},()=>{restart(head,'wiggle');},()=>{restart(tail,'wiggle');},()=>{restart(calfHead,'wiggle');}];
     const lines=['……','哞。','（嚼）','你继续。','（打了个哈欠）','嗯。'];
     function strum(si,touch){
+      if(started&&performance.now()<lockUntil){floatText(root,HITX,SY[si]-18,'弦还嗡着…',INK,16);return;}
       pluck(freqs[si],.55);restart(strG[si],'vib');
       if(!started){started=true;prompt.remove();newSong();return;}
-      let best=null,bd=1e9;for(const n of notes){if(n.done||!n.el)continue;const dd=Math.abs(n.t-songT);if(dd<W2&&(n.s===si||touch&&Math.abs(n.s-si)<=1)&&dd<bd){bd=dd;best=n;}}
-      if(best){best.done=true;hits++;c.act();const x=HITX,y=SY[best.s];best.el.remove();
+      let best=null,bd=1e9;for(const n of notes){if(n.done||!n.el)continue;const dd=Math.abs(n.t-songT);if(dd<W2&&n.s===si&&dd<bd){bd=dd;best=n;}}
+      const nowMs=performance.now(),rapid=nowMs-lastStrum<260;lastStrum=nowMs;
+      if(!best&&(rapid||notes.some(n=>!n.done&&n.el&&Math.abs(n.t-songT)<W2))){wrongStreak++;const pen=30+wrongStreak*20;c.run.extraPenalty=(c.run.extraPenalty||0)+pen;c.run.mistakes++;lockUntil=performance.now()+350;sfx.wrong();floatText(root,HITX+40,SY[si]-14,`错音 −${pen}`,RED,20);if(wrongStreak>=3){floatText(root,430,200,'连错断连击！',RED,24);c.say('连错三音，琴弦嗡嗡抗议——等音符到红线再敲对应弦。');}return;}
+      if(best){lastStrum=performance.now();wrongStreak=0;best.done=true;hits++;c.act();const x=HITX,y=SY[best.s];best.el.remove();
         const good=bd<W1;floatText(root,x+40,y-12,good?'妙':'可',good?RED:INK,26);c.burstAt(x,y,{n:good?14:7,colors:[RED,GOLD,PAPER],speed:220});
         hitTxt.textContent=`命中 ${Math.min(hits,NEED)} / ${NEED}`;pick(reacts)();restart(moveTxt,'vib');floatText(root,250,60,'+0',INK,20);
         if(hits%3===0&&hits<NEED){bubble(root,500,92,pick(lines),{fs:18});}
@@ -1188,7 +1196,7 @@ const LEVELS=[
       for(const n of notes){if(n.done)continue;const ttl=n.t-songT;
         if(!n.el&&ttl<=TRAVEL){n.el=S('g',{},noteLayer);S('circle',{r:16,fill:RED,stroke:INK,'stroke-width':3},n.el);S('text',{y:6,'text-anchor':'middle','font-size':16,'font-weight':900,fill:'#fff',text:names[n.s]},n.el);}
         if(n.el){const x=HITX+ttl*speed();n.el.setAttribute('transform',`translate(${x.toFixed(1)},${SY[n.s]})`);}
-        if(ttl<-W2){n.done=true;if(n.el){const el=n.el;el.setAttribute('opacity',.35);c.after(250,()=>el.remove());}c.run.mistakes++;floatText(root,HITX,SY[n.s]-18,'漏',INK,20);}}
+        if(ttl<-W2){n.done=true;wrongStreak=0;if(n.el){const el=n.el;el.setAttribute('opacity',.35);c.after(250,()=>el.remove());}c.run.mistakes++;floatText(root,HITX,SY[n.s]-18,'漏',INK,20);}}
       if(notes.every(n=>n.done)&&!ended){pass++;if(slow)beat=.68;c.say(pick(['牛表示：没听清。无所谓，再来一遍。','第二遍。牛依然在嚼。','再来！牛并不介意。']));newSong();}
     });
     c.on(svg,'pointerdown',e=>{e.preventDefault();const p=c.pt(e);if(p.y<240){if(p.x>648){sfx.moo();restart(calfHead,'wiggle');bubble(root,650,120,'哞？（小牛）',{fs:16});}else if(p.x>440){sfx.moo();restart(head,'wiggle');}return;}let si=0,bd=1e9;SY.forEach((y,i)=>{if(Math.abs(p.y-y)<bd){bd=Math.abs(p.y-y);si=i;}});strum(si,e.pointerType==='touch');});
@@ -1260,7 +1268,7 @@ const LEVELS=[
       if(acc>70){acc=0;ring();if(!covered&&vol>=100)startle();}});
     const up=()=>{if(!drag)return;const moved=dist(bx,by,HOME.x,HOME.y);drag=null;bell.removeAttribute('transform');if(dist(bx,by,668,350)<95){if(covered)stash();else{sfx.thud();startle();}}else if(moved>10){c.say('铃回到了架子上。');goHome();}else{ring();if(!covered&&vol>=100)startle();else c.say(covered?'叮。（捂着耳朵，听不见）按住拖进右边的袋子。':'叮！按住铃，拖进右边的袋子——先想想怎么「听不见」。');}};
     c.on(window,'pointerup',up);c.on(window,'pointercancel',up);
-    c.on(earHot,'click',toggleEars);c.on(earHot,'keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleEars();}});
+    let suppressEarClick=0;c.on(earHot,'click',()=>{if(performance.now()<suppressEarClick)return;toggleEars();});c.on(earHot,'keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();suppressEarClick=performance.now()+600;toggleEars();}});
     c.on(bellO,'keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!busy&&!ended){e.preventDefault();busy=true;const sx=bx,sy=by;let r=0,aborted=false;
       c.tween(1400,k=>{if(aborted)return;setBell(lerp(sx,668,k),lerp(sy,350,k));const nr=Math.floor(k*4);if(nr>r){r=nr;ring();if(!covered&&vol>=100){aborted=true;busy=false;startle();}}},()=>{if(aborted)return;busy=false;if(covered)stash();else startle();});}});
   }},
@@ -1358,7 +1366,7 @@ const LEVELS=[
     for(let i=0;i<26;i++)S('circle',{cx:rand(20,780),cy:rand(GROUND+12,480),r:rand(2,4),fill:'#6d5236'},root);
     S('line',{x1:11,y1:GROUND,x2:789,y2:GROUND,stroke:INK,'stroke-width':3},root);
     const plants=xs.map((x,i)=>{
-      const o=S('g',{transform:`translate(${x},${GROUND})`,class:'hot',tabindex:i+1,role:'slider','aria-label':`第${i+1}棵禾苗`,'aria-valuemin':0,'aria-valuemax':SNAP,'aria-valuenow':0},plantLayer);
+      const o=S('g',{transform:`translate(${x},${GROUND})`,class:'hot',tabindex:0,role:'slider','aria-label':`第${i+1}棵禾苗`,'aria-valuemin':0,'aria-valuemax':SNAP,'aria-valuenow':0},plantLayer);
       const roots=S('path',{d:'',stroke:'#e9dcc2','stroke-width':2.5,fill:'none','stroke-linecap':'round'},o);
       const pl=S('g',{},o);
       const stem=S('path',{d:'M0,0 C-3,-20 3,-38 0,-56',stroke:JADE,'stroke-width':5,fill:'none','stroke-linecap':'round'},pl);
@@ -1379,7 +1387,7 @@ const LEVELS=[
       if(p.lift>=SNAP)snap(p);}
     function snap(p){p.state='gone';if(active===p)active=null;sfx.wrong();sfx.pluckNote(180);shake();vibrate(35);c.burstAt(p.x,GROUND,{n:20,colors:['#8a6a48','#6d5236',JADE],angle:-Math.PI/2,spread:1.2,speed:300});
       c.mistake('拔过头了！这叫「拔苗」，不叫「助长」。');p.roots.setAttribute('d','M0,0 l-8,10 M0,0 l1,14 M0,0 l8,10');const sx=p.x,sy=GROUND-p.lift;
-      c.tween(900,k=>p.o.setAttribute('transform',`translate(${sx+k*60},${sy-Math.sin(k*Math.PI)*90+k*k*60}) rotate(${k*240})`),()=>{p.raw=0;p.state='idle';render(p);restart(p.pl,'grow');});}
+      c.tween(900,k=>p.o.setAttribute('transform',`translate(${sx+k*60},${sy-Math.sin(k*Math.PI)*90+k*k*60}) rotate(${k*240})`),()=>{p.raw=0;p.state='idle';render(p);restart(p.pl,'grow');try{p.o.focus({preventScroll:true});}catch(e){}});}
     function release(p){if(p.state!=='drag'&&p.state!=='idle')return;const L=p.lift;
       if(L>=ZT&&L<=ZB){p.state='done';doneN++;sfx.pop();vibrate(10);restart(p.pl,'wiggle');floatText(root,p.x,GROUND-L-80,'长高了！',RED,22);c.act();c.burstAt(p.x,GROUND-L-56,{n:10,colors:[JADE,RED,GOLD]});
         if(doneN===5)finale();else if(doneN===1)c.say('第一棵！农夫非常满意。');}
@@ -1394,7 +1402,11 @@ const LEVELS=[
       c.on(p.o,'keydown',e=>{if(p.state!=='idle'&&p.state!=='drag')return;
         if(e.key==='ArrowUp'){e.preventDefault();p.state='drag';pull(p,p.raw+22);if(p.state==='drag')p.state='idle';}
         else if(e.key==='ArrowDown'){e.preventDefault();pull(p,Math.max(0,p.raw-22));p.state='idle';}
-        else if(e.key==='Enter'||e.key===' '){e.preventDefault();release(p);const nx=plants.find(q=>q.state==='idle');if(nx&&p.state==='done')nx.o.focus();}});});
+        else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(p.lift<=8&&p.state!=='done'){c.say('先按 ↑ 把苗拔进红色助长带，再按回车松手。');return;}release(p);const nx=plants.find(q=>q.state==='idle');if(nx&&p.state==='done')nx.o.focus();}});});
+    c.on(window,'keydown',e=>{const ae=document.activeElement;if(ae&&(ae.tagName==='BUTTON'||ae.tagName==='INPUT'||plants.some(q=>q.o===ae)))return;
+      const p=plants.find(q=>q.state==='idle'||q.state==='drag');if(!p)return;
+      if(e.key==='ArrowUp'){e.preventDefault();p.o.focus();p.state='drag';pull(p,p.raw+22);if(p.state==='drag')p.state='idle';}
+      else if(e.key==='Enter'||e.key===' '){e.preventDefault();p.o.focus();c.say('已选中一棵苗：按 ↑ 往上拔，进红带后回车松手。');}});
     c.on(window,'pointermove',e=>{if(!active)return;const y=c.pt(e).y;pull(active,baseRaw+(startY-y));});
     const up=()=>{if(!active)return;const p=active;active=null;if(p.state==='drag'){release(p);}};
     c.on(window,'pointerup',up);c.on(window,'pointercancel',up);
@@ -1537,12 +1549,12 @@ function updateHint(){const run=G.run;const left=run?3-run.hints:3;hintLeft.text
 function useHint(){const run=G.run;if(!run||run.done||run.hints>=3)return;const L=LEVELS[G.lv];run.hints++;hintText.textContent=L.hints[run.hints-1];sfx.click();run.ctx.act();hintBtn.classList.remove('pulse');
   if(run.hints===3&&run.ctx.guide)run.ctx.guide();updateHint();}
 function calc(run,L){const t=(run.winTime-run.start)/1000;const mistakes=Math.max(run.mistakes,run.levelFails||0);const stars=run.hints===0&&mistakes<=L.allow?3:(run.hints<=1&&mistakes<=L.allow*2+2?2:1);
-  const speed=t<=L.par?500:Math.round(500*Math.max(0,1-(t-L.par)/(L.par*1.5)));const hp=run.hints*150,mp=mistakes*40;return{t,stars,speed,hp,mp,mistakes};}
+  const speed=t<=L.par?500:Math.round(500*Math.max(0,1-(t-L.par)/(L.par*1.5)));const hp=run.hints*150,mp=mistakes*40+(run.extraPenalty||0);return{t,stars,speed,hp,mp,mistakes};}
 function levelWin(delay){
   const run=G.run;if(!run||run.done)return;run.done=true;run.winTime=performance.now();updateHint();hintBtn.classList.remove('pulse');
   const L=LEVELS[G.lv];const r=calc(run,L);
   G.combo=r.stars===3?G.combo+1:0;const mult=1+.2*Math.max(0,G.combo-1);
-  const score=Math.round(Math.max(300,1000+r.speed-r.hp-r.mp)*mult);
+  const score=Math.round(Math.max(run.scoreFloor!=null?run.scoreFloor:300,1000+r.speed-r.hp-r.mp)*mult);
   const res={stars:r.stars,score,time:Math.round(r.t*10)/10};G.session[G.lv]=res;
   save.session=Object.assign({},G.session);
   const prev=save.best[G.lv];if(!prev||score>prev.score)save.best[G.lv]=res;persist();
@@ -1555,7 +1567,7 @@ function levelWin(delay){
   },delay);
 }
 function openReveal(run){
-  const L=LEVELS[G.lv],r=run.result;$('#rv-idiom').textContent=L.idiom;$('#rv-quip').textContent=L.quip;$('#rv-mean').innerHTML=L.meaning;
+  const L=LEVELS[G.lv],r=run.result;$('#rv-idiom').textContent=L.idiom;$('#rv-quip').textContent=run.quipOverride||L.quip;$('#rv-mean').innerHTML=L.meaning;
   const st=$('#rv-stars');st.setAttribute('aria-label',`获得 ${r.stars} 星`);[...st.children].forEach(i=>i.classList.remove('on'));
   $('#rv-score').innerHTML=`<dt>用时 ${r.t.toFixed(1)} 秒</dt><dd>速度奖励 +${r.speed}</dd><dt>提示 ${run.hints} 次 · 失误 ${r.mistakes} 次</dt><dd>−${r.hp+r.mp}</dd>`+(r.mult>1?`<dt>三星连击</dt><dd>×${r.mult.toFixed(1)}</dd>`:'')+`<dt class="total">本案得分</dt><dd class="total">${r.score}</dd>`;
   $('#rv-next').textContent=G.lv===LEVELS.length-1?'去语义沙盒 →':'下一关 →';$('#rv-end').hidden=G.lv!==LEVELS.length-1;
@@ -1787,7 +1799,7 @@ const SB_DB={
     props:[{ch:'背',base:'人',label:'不设防后背',gloss:'毫无防备转过身去的专员背影'},{ch:'刺',base:'剑',label:'偷袭尖刺',gloss:'专挑转身瞬间扎上来的锋利暗刺短剑'}]},
   '上岸':{kind:'考公考研梗',absurd:93,seal:'湿身登陆',norm:'比喻经历苦海般的备考或求职后，终于成功考取编制、研究生或拿到理想录用通知。',quip:'专员浑身滴着水草从滚滚河水里手脚并用爬上青石板河堤，拧干衣角长舒一口气：终于不用泡水了。',
     props:[{ch:'上',base:'开',label:'奋力攀爬',gloss:'手脚并用往高处硬爬的向上箭头'},{ch:'岸',base:'河岸',label:'青石河岸',gloss:'立着“上岸界碑”与柳枝的干爽青石堤岸'}]},
-'红温':{kind:'游戏热梗',absurd:95,seal:'过热警告',norm:'源自游戏里角色或显卡过热，现指人情绪上头、脸红心跳、快要破防的状态。',quip:'专员脑门升起三尺蒸汽，脸颊烧成朱砂色，头顶温度计当场爆表，散热风扇宣布罢工。',props:[{ch:'红',base:'火',label:'烧红火苗',gloss:'越烧越旺的情绪火苗'},{ch:'温',base:'日',label:'爆表烈日',gloss:'温度计顶格的小太阳'}]},
+'红温':{kind:'游戏热梗',absurd:95,seal:'过热警告',norm:'源自游戏里角色或显卡过热，现指人情绪上头、脸红心跳、快要破防的状态。',quip:'专员脑门升起三尺蒸汽，脸颊烧成朱砂色，头顶温度计当场爆表，散热风扇宣布罢工。',props:[{ch:'红',base:'火',label:'烧红火苗',gloss:'越烧越旺的情绪火苗'},{ch:'温',base:'温度计',label:'爆表温度计',gloss:'水银柱冲破刻度顶格的温度计'}]},
   '汗流浃背':{kind:'状态热梗',absurd:94,seal:'压力拉满',norm:'形容紧张、尴尬或压力大到后背冒汗，常用于被追问、社死现场。',quip:'专员后背哗哗淌下瀑布汗，衣衫湿透贴在背上，脚下积水已能养鱼。',props:[{ch:'汗',base:'水',label:'倾盆汗水',gloss:'止不住往下淌的汗水'},{ch:'流',base:'水',label:'奔流小河',gloss:'顺着后背奔流的小河'},{ch:'浃背',base:'人',label:'湿透后背',gloss:'被汗浸透的专员后背'}]},
   '电子榨菜':{kind:'生活热梗',absurd:93,seal:'下饭神器',norm:'指吃饭时配着看的短视频、综艺或直播，像榨菜一样下饭。',quip:'餐桌上摆着一台小电视，屏幕里正播着榨菜，专员就着画面扒了三碗饭。',props:[{ch:'电子',base:'芯片',label:'电子芯片',gloss:'发光的电子芯片'},{ch:'榨菜',base:'韭菜丛',label:'一碟榨菜',gloss:'脆生生的下饭榨菜'}]},
   '云玩家':{kind:'游戏热梗',absurd:92,seal:'只看不玩',norm:'指不实际玩游戏、只看直播视频却热衷点评的人。',quip:'专员端坐在云端之上，手里没有手柄，嘴里点评全场，脚下云层写着未登录。',props:[{ch:'云',base:'云',label:'端坐云端',gloss:'飘在半空的云朵'},{ch:'玩家',base:'人',label:'点评专员',gloss:'只动嘴不动手的玩家'}]},
@@ -2097,6 +2109,18 @@ const SB_LEX={
     draw(g){
       S('circle',{cx:0,cy:0,r:40,fill:'#fffaf0',stroke:INK,'stroke-width':2.5,opacity:.92},g);S('circle',{cx:0,cy:0,r:24,fill:'#d63a1e',stroke:INK,'stroke-width':3.2},g);S('circle',{cx:0,cy:0,r:11,fill:GOLD,stroke:INK,'stroke-width':2},g);
       for(let i=0;i<8;i++){const a=i*Math.PI/4;S('line',{x1:Math.cos(a)*29,y1:Math.sin(a)*29,x2:Math.cos(a)*36,y2:Math.sin(a)*36,stroke:RED,'stroke-width':2.8,'stroke-linecap':'round'},g);}
+    }},
+  '温度计':{role:'器物',label:'爆表温度计',gloss:'水银柱冲到顶格、刻度发红的温度计',sfx:'bell',say:'温度爆表！散热系统已宣布罢工！',
+    draw(g){
+      const b=S('g',{class:'breathe'},g);
+      S('rect',{x:-11,y:-42,width:22,height:66,rx:11,fill:'#fffaf0',stroke:INK,'stroke-width':3},b);
+      S('rect',{x:-5,y:-36,width:10,height:54,rx:5,fill:'#f3d9c8'},b);
+      S('rect',{x:-5,y:-30,width:10,height:48,rx:5,fill:RED},b);
+      [-30,-16,-2,12].forEach((y,i)=>{S('line',{x1:12,y1:y,x2:i===0?24:20,y2:y,stroke:INK,'stroke-width':2.4,'stroke-linecap':'round'},b);});
+      S('circle',{cx:0,cy:30,r:15,fill:RED,stroke:INK,'stroke-width':3},b);
+      S('circle',{cx:-4,cy:25,r:4,fill:'#ffb59d'},b);
+      S('path',{d:'M-24,-34 q-6,-10 2,-18 M24,-34 q6,-10 -2,-18',fill:'none',stroke:RED,'stroke-width':2.8,'stroke-linecap':'round',class:'blink'},b);
+      S('text',{x:0,y:-50,'text-anchor':'middle','font-size':15,'font-weight':900,fill:RED,text:'MAX'},b);
     }},
   '月':{role:'天象',label:'高悬弯月',gloss:'一弯金黄新月挂在半空',sfx:'bell',say:'弯月已升起。',
     draw(g){
@@ -3322,6 +3346,7 @@ function sbFindComboPairs(){
     else if(i-1>=0&&!usedTgt.has(i-1)&&sbMatchCatalyst(SB.tokens[i-1])?.type!==rule.type)tgt=i-1;
     if(tgt<0)continue;
     if(rule.type==='crush'&&SB.tokens[tgt].base==='金奖杯')continue;
+    if(rule.type==='char'&&SB.tokens[tgt].base==='温度计')continue;
     usedTgt.add(tgt);
     pairs.push({cat:i,tgt,rule});
     if(pairs.length>=2)break;
@@ -3737,6 +3762,8 @@ function sbExecute(rawInput,opts){
     const ctx={has:()=>false,phrase:SB.phrase,ch:''};
     sbRenderStageAndPanels(SB.phrase,ctx,'安全护栏 · 查无此词',opts);
     sbSay('字面管理局档案库查无此词，已礼貌退件——请换一个成语或热梗试试！');
+    const bt=$('#sb-block-toast');bt.textContent='该词条已被管理局封存，请换一个成语或热梗';bt.classList.add('show');clearTimeout(bt._t);bt._t=setTimeout(()=>bt.classList.remove('show'),3400);
+    const inp=$('#sb-input');inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');sfx.wrong();
     return;
   }
 
