@@ -393,6 +393,13 @@ html.embed-auto .screen,html.embed-auto .overlay,html.embed-auto #fx,html.embed-
   .sb-cols{grid-template-columns:1fr}
 }
 @media (max-width:600px){
+  body::before{background:none}
+  .t-walk{display:none}
+  #scr-title{overflow-y:auto}
+  .t-main{flex:none;padding-top:10px;position:relative;z-index:2}
+  .logo{font-size:15.5vw}
+  .seal{right:-.15em;top:-.35em}
+  .sub{max-width:92vw}
   .t-hero-cta{gap:10px;width:100%;max-width:366px;margin-top:14px}
   .hero-btn{padding:11px 8px 10px;min-height:68px}
   .hero-btn .hero-lbl{font-size:17.5px;letter-spacing:.08em}
@@ -1067,7 +1074,7 @@ const LEVELS=[
     for(let i=0;i<4;i++)S('rect',{x:-44+i*3,y:-8-i*11,width:88,height:16,rx:3,fill:WOOD,stroke:INK,'stroke-width':3,transform:`rotate(${i%2?3:-4})`},pile);
     S('rect',{x:-60,y:-60,width:120,height:80,fill:'transparent'},pile);
     S('text',{x:0,y:-62,'text-anchor':'middle','font-size':20,'font-weight':900,fill:INK,text:'木板 ↑拖'},pile);
-    const lostTxt=S('text',{x:650,y:460,'font-size':22,'font-weight':900,fill:INK,text:'已亡：0 只'},root);
+    const lostTxt=S('text',{x:782,y:460,'text-anchor':'end','font-size':22,'font-weight':900,fill:INK,text:'已亡：0 只'},root);
     const sheepLayer=S('g',{},root);const dragLayer=S('g',{},root);
     const sheep=[];
     function makeSheep(x,y){const o=S('g',{},sheepLayer);const f=S('g',{},o);const legs=S('g',{},f);
@@ -1092,7 +1099,7 @@ const LEVELS=[
     });
     function onLost(){lost++;lostTxt.textContent=`已亡：${lost} 只`;
       if(!firstLost){firstLost=true;c.say('亡羊 ×1 ——字面前提已满足。现在：补牢！');}
-      else if(lost>=4){c.mistake('羊快跑光了！管理局紧急调来一批新羊。');sheep.forEach(s=>{if(s.mode==='gone'){s.mode='wander';s.x=rand(330,520);s.y=rand(170,340);s.timer=rand(3,5);randTarget(s);s.o.style.display='';}});lost=1;lostTxt.textContent='已亡：1 只（其余已补发）';}
+      else if(lost>=4){c.mistake('羊快跑光了！管理局紧急调来一批新羊。');sheep.forEach(s=>{if(s.mode==='gone'){s.mode='wander';s.x=rand(330,520);s.y=rand(170,340);s.timer=rand(3,5);randTarget(s);s.o.style.display='';}});lost=1;lostTxt.textContent='已亡：1 只（补发）';}
       else c.say(pick(['又亡了一只！补快点。','字面上一只就够了，不用这么多！']));}
     function plankAt(h,parent){const g=S('g',{transform:`translate(${h.x},${h.y}) rotate(${h.v?90:0})`},parent);S('rect',{x:-42,y:-9,width:84,height:18,rx:3,fill:'#c89462',stroke:INK,'stroke-width':3},g);S('circle',{cx:-32,cy:0,r:2.6,fill:INK},g);S('circle',{cx:32,cy:0,r:2.6,fill:INK},g);return g;}
     function place(h){
@@ -1147,7 +1154,7 @@ const LEVELS=[
     S('rect',{x:30,y:56,width:190,height:18,rx:9,fill:'#fffaf0',stroke:INK,'stroke-width':2.5},root);
     const moveTxt=S('text',{x:230,y:72,'font-size':24,'font-weight':900,fill:RED,text:'0%'},root);
     const hitTxt=S('text',{x:30,y:108,'font-size':18,fill:INK,text:`命中 0 / ${NEED}`},root);
-    const calfO=S('g',{transform:'translate(742,232) scale(.42)'},root);const calf=S('g',{class:'breathe'},calfO);
+    const calfO=S('g',{transform:'translate(716,222) scale(.54)'},root);const calf=S('g',{class:'breathe'},calfO);
     [-42,34].forEach(x=>S('rect',{x,y:-8,width:13,height:40,rx:4,fill:'#fbf7ee',stroke:INK,'stroke-width':3},calf));
     S('path',{d:'M-72,-24 Q-78,-76 -28,-80 L56,-80 Q92,-76 88,-24 Q84,4 58,4 L-48,4 Q-74,4 -72,-24Z',fill:'#fbf7ee',stroke:INK,'stroke-width':3.5},calf);
     S('ellipse',{cx:44,cy:-30,rx:20,ry:15,fill:INK},calf);
@@ -1156,8 +1163,8 @@ const LEVELS=[
     S('ellipse',{cx:0,cy:0,rx:28,ry:34,fill:'#fbf7ee',stroke:INK,'stroke-width':3.5},calfHead);
     [-11,11].forEach(x=>{S('circle',{cx:x,cy:-4,r:4,fill:INK},calfHead);});
     S('ellipse',{cx:0,cy:20,rx:20,ry:12,fill:'#efb4a0',stroke:INK,'stroke-width':3},calfHead);
-    S('text',{x:742,y:252,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#8a7d68',text:'小牛：感动值同上'},root);
-    const prompt=S('text',{x:450,y:240,'text-anchor':'middle','font-size':24,'font-weight':900,fill:INK,class:'blink-slow','pointer-events':'none',text:'敲任意一根弦，开始演奏'},root);
+    S('text',{x:716,y:146,'text-anchor':'middle','font-size':15,'font-weight':900,fill:INK,stroke:'#eef0d8','stroke-width':4,'paint-order':'stroke',text:'小牛：感动值同上'},root);
+    const prompt=S('text',{x:430,y:232,'text-anchor':'middle','font-size':24,'font-weight':900,fill:INK,class:'blink-slow','pointer-events':'none',text:'敲任意一根弦，开始演奏'},root);
     const melody=[[2,0],[2,1],[3,2],[4,3],[4,4],[3,5],[2,6],[3,8],[2,9],[1,10],[0,11],[1,12],[2,13],[2,15]];
     let started=false,songT=0,notes=[],hits=0,beat=.5,TRAVEL=2.1,W1=.11,W2=.2,slow=false,pass=0,ended=false;
     const speed=()=>(740-HITX)/TRAVEL;
@@ -1184,7 +1191,7 @@ const LEVELS=[
         if(ttl<-W2){n.done=true;if(n.el){const el=n.el;el.setAttribute('opacity',.35);c.after(250,()=>el.remove());}c.run.mistakes++;floatText(root,HITX,SY[n.s]-18,'漏',INK,20);}}
       if(notes.every(n=>n.done)&&!ended){pass++;if(slow)beat=.68;c.say(pick(['牛表示：没听清。无所谓，再来一遍。','第二遍。牛依然在嚼。','再来！牛并不介意。']));newSong();}
     });
-    c.on(svg,'pointerdown',e=>{e.preventDefault();const p=c.pt(e);if(p.y<240){if(p.x>440){sfx.moo();restart(head,'wiggle');}return;}let si=0,bd=1e9;SY.forEach((y,i)=>{if(Math.abs(p.y-y)<bd){bd=Math.abs(p.y-y);si=i;}});strum(si,e.pointerType==='touch');});
+    c.on(svg,'pointerdown',e=>{e.preventDefault();const p=c.pt(e);if(p.y<240){if(p.x>648){sfx.moo();restart(calfHead,'wiggle');bubble(root,650,120,'哞？（小牛）',{fs:16});}else if(p.x>440){sfx.moo();restart(head,'wiggle');}return;}let si=0,bd=1e9;SY.forEach((y,i)=>{if(Math.abs(p.y-y)<bd){bd=Math.abs(p.y-y);si=i;}});strum(si,e.pointerType==='touch');});
     const KM={'1':0,'2':1,'3':2,'4':3,'5':4,a:0,s:1,d:2,f:3,g:4};
     c.on(window,'keydown',e=>{if(e.repeat)return;const k=KM[e.key&&e.key.toLowerCase()];if(k!=null){e.preventDefault();strum(k,false);}});
   }},
@@ -1242,7 +1249,7 @@ const LEVELS=[
       if(!covered){vol+=34;floatText(root,bx+50,by-40,'叮！',RED,30);}
       else{floatText(root,bx+50,by-40,'叮',PAPER,22).setAttribute('opacity',.35);if(lit<wins.length){const w=wins[lit++];w.w.setAttribute('fill','#e9b94f');S('rect',{x:w.x-26,y:w.y-12,width:52,height:50,fill:'url(#glow)',opacity:.7},root);bubble(root,w.x,w.y-4,['谁啊？','什么声音？','有人偷铃！','吵死了！'][lit-1],{fs:16});}}}
     function goHome(){busy=true;const sx=bx,sy=by;c.tween(450,k=>setBell(lerp(sx,HOME.x,k),lerp(sy,HOME.y,k)),()=>busy=false,easeBack);}
-    function startle(){drag=null;fails++;vol=100;restart(thB,'jump');sfx.wrong();shake(true);
+    function startle(){drag=null;fails++;c.run.levelFails=fails;vol=100;restart(thB,'jump');sfx.wrong();shake(true);
       c.mistake(fails===1?'叮——！！太响了，小偷被自己吓得原地起跳。（怎样才能「听不见」？）':'又被吓到了。提示：问题不在铃，在耳朵。');
       if(fails>=1)ears.forEach(e=>e.classList.add('ear-hint'));goHome();c.after(600,()=>vol=0);}
     function stash(){ended=true;c.win(1800);busy=true;const sx=bx,sy=by;c.tween(500,k=>{setBell(lerp(sx,668,k),lerp(sy,350,k)-Math.sin(k*Math.PI)*60);bell.setAttribute('transform',`scale(${1-k*.6})`);},()=>{bellO.style.display='none';restart(sackI,'wiggle');sfx.thud();c.burstAt(668,340,{n:16,colors:[GOLD,PAPER]});
@@ -1251,7 +1258,7 @@ const LEVELS=[
     c.on(bellO,'pointerdown',e=>{if(busy||ended)return;e.preventDefault();e.stopPropagation();const p=c.pt(e);drag={ox:p.x-bx,oy:p.y-by,lx:p.x,ly:p.y};acc=40;c.act();});
     c.on(window,'pointermove',e=>{if(!drag)return;const p=c.pt(e);const d=dist(p.x,p.y,drag.lx,drag.ly);drag.lx=p.x;drag.ly=p.y;setBell(clamp(p.x-drag.ox,50,750),clamp(p.y-drag.oy,70,380));acc+=d;
       if(acc>70){acc=0;ring();if(!covered&&vol>=100)startle();}});
-    const up=()=>{if(!drag)return;drag=null;bell.removeAttribute('transform');if(dist(bx,by,668,350)<95){if(covered)stash();else{sfx.thud();startle();}}else if(dist(bx,by,HOME.x,HOME.y)>10){c.say('铃回到了架子上。');goHome();}};
+    const up=()=>{if(!drag)return;const moved=dist(bx,by,HOME.x,HOME.y);drag=null;bell.removeAttribute('transform');if(dist(bx,by,668,350)<95){if(covered)stash();else{sfx.thud();startle();}}else if(moved>10){c.say('铃回到了架子上。');goHome();}else{ring();if(!covered&&vol>=100)startle();else c.say(covered?'叮。（捂着耳朵，听不见）按住拖进右边的袋子。':'叮！按住铃，拖进右边的袋子——先想想怎么「听不见」。');}};
     c.on(window,'pointerup',up);c.on(window,'pointercancel',up);
     c.on(earHot,'click',toggleEars);c.on(earHot,'keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleEars();}});
     c.on(bellO,'keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!busy&&!ended){e.preventDefault();busy=true;const sx=bx,sy=by;let r=0,aborted=false;
@@ -1345,13 +1352,13 @@ const LEVELS=[
     S('text',{x:716,y:topY(SNAP)+6,'text-anchor':'start','font-size':16,fill:INK,text:'断根线'},zoneG);
     c.guide=()=>{ZT=48;ZB=94;drawZone();c.say('助长带已加宽。');};
     const fO=S('g',{transform:'translate(92,400)'},root);const fB=S('g',{},fO);drawFarmer(fB,false);
-    bubble(root,110,270,'怎么还不长？',{fs:17,tail:-20});
+    bubble(root,158,262,'怎么还不长？',{fs:17,tail:-20});
     const plantLayer=S('g',{},root);
     S('rect',{x:11,y:GROUND,width:778,height:89,fill:'#8a6a48'},root);
     for(let i=0;i<26;i++)S('circle',{cx:rand(20,780),cy:rand(GROUND+12,480),r:rand(2,4),fill:'#6d5236'},root);
     S('line',{x1:11,y1:GROUND,x2:789,y2:GROUND,stroke:INK,'stroke-width':3},root);
     const plants=xs.map((x,i)=>{
-      const o=S('g',{transform:`translate(${x},${GROUND})`,class:'hot',tabindex:0,role:'slider','aria-label':`第${i+1}棵禾苗`,'aria-valuemin':0,'aria-valuemax':SNAP,'aria-valuenow':0},plantLayer);
+      const o=S('g',{transform:`translate(${x},${GROUND})`,class:'hot',tabindex:i+1,role:'slider','aria-label':`第${i+1}棵禾苗`,'aria-valuemin':0,'aria-valuemax':SNAP,'aria-valuenow':0},plantLayer);
       const roots=S('path',{d:'',stroke:'#e9dcc2','stroke-width':2.5,fill:'none','stroke-linecap':'round'},o);
       const pl=S('g',{},o);
       const stem=S('path',{d:'M0,0 C-3,-20 3,-38 0,-56',stroke:JADE,'stroke-width':5,fill:'none','stroke-linecap':'round'},pl);
@@ -1381,7 +1388,7 @@ const LEVELS=[
       c.after(900,()=>{const ov=document.createElement('div');ov.className='stage-ov night';ov.textContent='次 日 清 晨';stage.appendChild(ov);sfx.gong();
         c.after(1000,()=>{c.tween(1200,k=>sun.setAttribute('cy',90+k*70));
           plants.forEach((p,i)=>{c.after(i*180,()=>{c.tween(900,k=>{const e=easeInOut(k);p.pl.setAttribute('transform',`rotate(${(e*16).toFixed(1)}) translate(0 ${(e*4).toFixed(1)})`);p.lf1.setAttribute('transform',`translate(${(e*14).toFixed(1)} ${(e*8).toFixed(1)}) rotate(${(e*60).toFixed(1)})`);p.lf2.setAttribute('transform',`translate(${(e*20).toFixed(1)} ${(e*14).toFixed(1)}) rotate(${(e*80).toFixed(1)})`);if(k>.55){p.stem.setAttribute('stroke','#a08a4e');[p.lf1,p.lf2,p.tip].forEach(x=>x.setAttribute('fill','#b39a5a'));}});});});
-          c.after(1100,()=>bubble(root,110,270,'……',{fs:20,tail:-20}));});});}
+          c.after(1100,()=>bubble(root,158,262,'……',{fs:20,tail:-20}));});});}
     plants.forEach(p=>{
       c.on(p.o,'pointerdown',e=>{if(p.state!=='idle')return;e.preventDefault();e.stopPropagation();active=p;p.state='drag';startY=c.pt(e).y;baseRaw=p.raw;c.act();});
       c.on(p.o,'keydown',e=>{if(p.state!=='idle'&&p.state!=='drag')return;
@@ -1529,8 +1536,8 @@ function startLevel(i){
 function updateHint(){const run=G.run;const left=run?3-run.hints:3;hintLeft.textContent=`（剩 ${left}）`;hintBtn.disabled=!run||left<=0||run.done;}
 function useHint(){const run=G.run;if(!run||run.done||run.hints>=3)return;const L=LEVELS[G.lv];run.hints++;hintText.textContent=L.hints[run.hints-1];sfx.click();run.ctx.act();hintBtn.classList.remove('pulse');
   if(run.hints===3&&run.ctx.guide)run.ctx.guide();updateHint();}
-function calc(run,L){const t=(run.winTime-run.start)/1000;const stars=run.hints===0&&run.mistakes<=L.allow?3:(run.hints<=1&&run.mistakes<=L.allow*2+2?2:1);
-  const speed=t<=L.par?500:Math.round(500*Math.max(0,1-(t-L.par)/(L.par*1.5)));const hp=run.hints*150,mp=run.mistakes*40;return{t,stars,speed,hp,mp};}
+function calc(run,L){const t=(run.winTime-run.start)/1000;const mistakes=Math.max(run.mistakes,run.levelFails||0);const stars=run.hints===0&&mistakes<=L.allow?3:(run.hints<=1&&mistakes<=L.allow*2+2?2:1);
+  const speed=t<=L.par?500:Math.round(500*Math.max(0,1-(t-L.par)/(L.par*1.5)));const hp=run.hints*150,mp=mistakes*40;return{t,stars,speed,hp,mp,mistakes};}
 function levelWin(delay){
   const run=G.run;if(!run||run.done)return;run.done=true;run.winTime=performance.now();updateHint();hintBtn.classList.remove('pulse');
   const L=LEVELS[G.lv];const r=calc(run,L);
@@ -1550,7 +1557,7 @@ function levelWin(delay){
 function openReveal(run){
   const L=LEVELS[G.lv],r=run.result;$('#rv-idiom').textContent=L.idiom;$('#rv-quip').textContent=L.quip;$('#rv-mean').innerHTML=L.meaning;
   const st=$('#rv-stars');st.setAttribute('aria-label',`获得 ${r.stars} 星`);[...st.children].forEach(i=>i.classList.remove('on'));
-  $('#rv-score').innerHTML=`<dt>用时 ${r.t.toFixed(1)} 秒</dt><dd>速度奖励 +${r.speed}</dd><dt>提示 ${run.hints} 次 · 失误 ${run.mistakes} 次</dt><dd>−${r.hp+r.mp}</dd>`+(r.mult>1?`<dt>三星连击</dt><dd>×${r.mult.toFixed(1)}</dd>`:'')+`<dt class="total">本案得分</dt><dd class="total">${r.score}</dd>`;
+  $('#rv-score').innerHTML=`<dt>用时 ${r.t.toFixed(1)} 秒</dt><dd>速度奖励 +${r.speed}</dd><dt>提示 ${run.hints} 次 · 失误 ${r.mistakes} 次</dt><dd>−${r.hp+r.mp}</dd>`+(r.mult>1?`<dt>三星连击</dt><dd>×${r.mult.toFixed(1)}</dd>`:'')+`<dt class="total">本案得分</dt><dd class="total">${r.score}</dd>`;
   $('#rv-next').textContent=G.lv===LEVELS.length-1?'去语义沙盒 →':'下一关 →';$('#rv-end').hidden=G.lv!==LEVELS.length-1;
   const ovl=$('#reveal');ovl.hidden=false;restart($('#rv-card'),'x');
   for(let i=0;i<r.stars;i++)setTimeout(()=>{st.children[i].classList.add('on');sfx.star(i);},350+i*260);
@@ -1803,14 +1810,14 @@ function sbLookupDB(str){
 
 function sbDrawTag(g,y,ch,label){
   const cStr=String(ch||'').slice(0,4);
-  const lStr=String(label||'').slice(0,5);
+  const lStr=String(label||'');
   const txt=`${cStr}·${lStr}`;
   const mob=vw()<=600;
   const effLen=[...txt].reduce((s,c)=>s+(c.charCodeAt(0)>255?1:.58),0);
   const baseFs=mob?18:14.6;
-  const fs=Math.min(baseFs,138/Math.max(1,effLen));
+  const fs=Math.min(baseFs,150/Math.max(1,effLen));
   const h=mob?31:26;
-  const w=Math.min(156,Math.max(68,effLen*fs+16));
+  const w=Math.max(68,effLen*fs+20);
   const tg=S('g',{transform:`translate(0,${y})`},g);
   S('rect',{x:-w/2,y:-h/2-1,width:w,height:h,rx:4,fill:'#fffdf7',stroke:INK,'stroke-width':mob?2.6:2.2},tg);
   S('text',{x:0,y:fs*.35-1,'text-anchor':'middle','font-size':fs.toFixed(1),'font-weight':900,fill:INK,stroke:'#fffdf7','stroke-width':mob?2.2:1.4,'paint-order':'stroke',text:txt},tg);
@@ -1960,7 +1967,7 @@ const SB_LEX={
     }},
   '火':{role:'元素',label:'熊熊烈火',gloss:'窜升跳跃的朱红火焰（遇「三丈」配标尺）',sfx:'whoosh',say:'呼——火势完全符合字面标准！',
     draw(g,ctx){
-      const fl=S('g',{class:'wiggle'},g);
+      S('circle',{cx:0,cy:-2,r:40,fill:'#fffaf0',stroke:INK,'stroke-width':2.5,opacity:.92},g);const fl=S('g',{class:'wiggle'},g);
       S('path',{d:'M0,-42 C18,-18 34,-4 26,20 C20,34 -20,34 -26,20 C-34,-4 -14,-16 -6,-28 C-2,-16 4,-22 0,-42Z',fill:RED,stroke:INK,'stroke-width':3,'stroke-linejoin':'round'},fl);
       S('path',{d:'M2,-18 C12,-4 16,8 10,22 C4,30 -8,28 -10,18 C-14,6 -4,-4 2,-18Z',fill:GOLD,stroke:INK,'stroke-width':2},fl);
       if(ctx.has('三')||ctx.has('丈')){
@@ -2088,7 +2095,7 @@ const SB_LEX={
     }},
   '日':{role:'天象',label:'当空红日',gloss:'悬在半空发光发热的朱砂红日',sfx:'bell',say:'烈日当空，照亮一切比喻！',
     draw(g){
-      S('circle',{cx:0,cy:0,r:24,fill:RED,stroke:INK,'stroke-width':2.8},g);
+      S('circle',{cx:0,cy:0,r:40,fill:'#fffaf0',stroke:INK,'stroke-width':2.5,opacity:.92},g);S('circle',{cx:0,cy:0,r:24,fill:'#d63a1e',stroke:INK,'stroke-width':3.2},g);S('circle',{cx:0,cy:0,r:11,fill:GOLD,stroke:INK,'stroke-width':2},g);
       for(let i=0;i<8;i++){const a=i*Math.PI/4;S('line',{x1:Math.cos(a)*29,y1:Math.sin(a)*29,x2:Math.cos(a)*36,y2:Math.sin(a)*36,stroke:RED,'stroke-width':2.8,'stroke-linecap':'round'},g);}
     }},
   '月':{role:'天象',label:'高悬弯月',gloss:'一弯金黄新月挂在半空',sfx:'bell',say:'弯月已升起。',
@@ -3139,7 +3146,7 @@ function sbApplyComboEffect(catIdx,tgtIdx,rule,quiet,noAudioUnlock){
     [[34,-26],[40,-14],[26,-34]].forEach(([cx,cy])=>S('circle',{cx,cy,r:2.4,fill:GOLD,stroke:INK,'stroke-width':1.2},ov));
     t.vx+=(t.homeX>=c.homeX?5:-5);
   }else if(rule.type==='crush'){
-    t.body.setAttribute('transform','translate(0,18) scale(1.36,0.38)');
+    t.body.setAttribute('transform','translate(0,10) scale(1.18,0.62)');
     S('path',{d:'M-38,31 L-16,27 L0,32 L18,27 L38,31',fill:'none',stroke:INK,'stroke-width':2.4,'stroke-linecap':'round'},ov);
     [[-16,-14],[0,-20],[16,-14]].forEach(([sx,sy])=>S('text',{x:sx,y:sy,'text-anchor':'middle','font-size':13,'font-weight':900,fill:GOLD,class:'spin',text:'★'},ov));
     t.vy+=13;
@@ -3314,6 +3321,7 @@ function sbFindComboPairs(){
     if(i+1<SB.props.length&&!usedTgt.has(i+1)&&sbMatchCatalyst(SB.tokens[i+1])?.type!==rule.type)tgt=i+1;
     else if(i-1>=0&&!usedTgt.has(i-1)&&sbMatchCatalyst(SB.tokens[i-1])?.type!==rule.type)tgt=i-1;
     if(tgt<0)continue;
+    if(rule.type==='crush'&&SB.tokens[tgt].base==='金奖杯')continue;
     usedTgt.add(tgt);
     pairs.push({cat:i,tgt,rule});
     if(pairs.length>=2)break;
@@ -3539,7 +3547,7 @@ function sbRenderStageAndPanels(phrase,ctx,sourceLabel,opts){
     inner.style.animationDelay=(i*0.07)+'s';
     try{tok.draw(inner,{has:ctx.has,phrase,ch:tok.ch,idx:i});}catch(err){}
     const fxOv=S('g',{class:'sb-fx-ov','pointer-events':'none'},g);
-    sbDrawTag(g,50,tok.ch,tok.label);
+    sbDrawTag(g,50,tok.ch,tok.label);{const tg=g.lastChild;const half=86*sc;const dx=x-half<6?(6-(x-half))/sc:(x+half>794?(794-(x+half))/sc:0);if(dx)tg.setAttribute('transform',`translate(${dx.toFixed(1)},50)`);}
 
     const propObj={x,y,homeX:x,homeY:y,vx:0,vy:0,rot:0,sc,flyT:0,dragging:false,suppressClick:false,el:g,body,inner,fxOv,tok,comboState:''};
     g.addEventListener('click',e=>{
@@ -3958,7 +3966,7 @@ async function generatePoster(source){
     /* 3. Dynamic Phrase Typography (1–12 chars, 1 or 2 balanced lines) & Safe-Avoidance Red Seal */
     c.textAlign='left';
     c.font=`700 16px ${sans}`;
-    const tagW=clamp(Math.ceil(c.measureText(kindTxt).width)+28,220,560);
+    let kindFs=16;c.font=`700 ${kindFs}px ${sans}`;while(kindFs>11&&c.measureText(kindTxt).width>680){kindFs-=1;c.font=`700 ${kindFs}px ${sans}`;}const tagW=clamp(Math.ceil(c.measureText(kindTxt).width)+28,220,724);
     c.fillStyle=PAPER2;c.fillRect(70,176,tagW,30);
     c.strokeStyle=INK;c.lineWidth=1.8;c.strokeRect(70,176,tagW,30);
     c.fillStyle=INK;c.fillText(kindTxt,84,197);
@@ -4018,7 +4026,7 @@ async function generatePoster(source){
       c.fillStyle=INK;c.font=`900 28px ${serif}`;c.textAlign='center';
       c.fillText(`字面执行现场：「${phraseTxt}」`,W/2,sy+sh/2-10);
       const tokLine=SB.tokens.map(t=>`[${t.ch}·${t.label}]`).join('  ');
-      c.font=`700 20px ${sans}`;c.fillStyle=RED;c.fillText(tokLine,W/2,sy+sh/2+32);
+      let tkFs=20;do{c.font=`700 ${tkFs}px ${sans}`;tkFs-=1;}while(c.measureText(tokLine).width>720&&tkFs>=12);c.fillStyle=RED;c.fillText(tokLine,W/2,sy+sh/2+32);
     }
     c.strokeStyle=INK;c.lineWidth=3.5;c.strokeRect(sx,sy,sw,sh);
 
@@ -4045,8 +4053,7 @@ async function generatePoster(source){
     c.fillStyle=RED;c.fillRect(66,qy,220,32);
     c.textAlign='left';c.fillStyle='#fff8ea';c.font=`900 16px ${sans}`;
     c.fillText('字面管理局 · 毒舌点评',80,qy+22);
-    c.fillStyle=INK;c.font=`700 22px ${serif}`;
-    const qLines=posterWrapLines(c,quipTxt,724,4);
+    c.fillStyle=INK;let qFs=22,qLines=[];do{c.font=`700 ${qFs}px ${serif}`;qLines=posterWrapLines(c,quipTxt,724,0);qFs-=1;}while(qLines.length>4&&qFs>=16);c.font=`700 ${qFs+1}px ${serif}`;
     qLines.forEach((ln,i)=>c.fillText(ln,88,qy+64+i*30));
 
     /* 7. Normal Meaning Small Print */
@@ -4055,8 +4062,7 @@ async function generatePoster(source){
     c.fillStyle=INK;c.fillRect(66,ny,6,nh);
     c.fillStyle='#6e6252';c.font=`700 15px ${sans}`;
     c.fillText('【人间正常含义勘误】',86,ny+25);
-    c.fillStyle='#3b3732';c.font=`400 18.5px ${sans}`;
-    const nLines=posterWrapLines(c,normTxt,720,3);
+    c.fillStyle='#3b3732';let nFs=18.5,nLines=[];do{c.font=`400 ${nFs}px ${sans}`;nLines=posterWrapLines(c,normTxt,720,0);nFs-=1;}while(nLines.length>3&&nFs>=14);c.font=`400 ${nFs+1}px ${sans}`;
     nLines.forEach((ln,i)=>c.fillText(ln,86,ny+52+i*24));
 
     /* 8. Watermark & AI Disclosure Footer (clear of red corner brackets & inner border) */
