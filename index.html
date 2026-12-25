@@ -729,7 +729,7 @@ html.embed-auto .screen,html.embed-auto .overlay,html.embed-auto #fx,html.embed-
  * 严禁在此处或前端代码中填入任何 API Key / 密钥！
  * 为空字符串 "" 时纯本地离线运行，不向外部发起任何请求，亦不对用户暴露任何设置入口。
  * ========================================================================= */
-const OFFICIAL_API_ENDPOINT = "";
+const OFFICIAL_API_ENDPOINT = "https://literal-proxy-fhhnrewgdw.cn-hangzhou.fcapp.run";
 
 if(window.innerHeight<220)document.documentElement.classList.add('embed-auto');
 const $=s=>document.querySelector(s);
@@ -3643,6 +3643,27 @@ function sbValidateApiPayload(data){
   };
 }
 
+/* 代理协议适配：FC 代理返回 {breakdown,comment,absurd,anim}，前端渲染层要 {norm,quip,props,...}。
+   2026-12-25 修复此前两边字段对不上、真 AI 结果被校验拒掉静默降级的缺陷。 */
+function sbAdaptProxyPayload(data,phrase){
+  if(!data||typeof data!=='object'||Array.isArray(data))return data;
+  if(typeof data.norm==='string'&&typeof data.quip==='string')return data;
+  if(data.ok===false)return data;
+  const bd=Array.isArray(data.breakdown)?data.breakdown.filter(b=>b&&typeof b==='object'):[];
+  const comment=typeof data.comment==='string'?data.comment.trim():'';
+  if(!bd.length&&!comment)return data;
+  const norm=bd.length?bd.map(b=>`${sbCleanText(b.char,2)||'字'}：${sbCleanText(b.note,20)||'字面物件'}`).join('；')+'。':comment;
+  return{
+    norm,
+    quip:comment||norm,
+    kind:'AI实时解析',
+    seal:'字面成真',
+    absurd:data.absurd,
+    fidelity:90,
+    props:bd.map(b=>({ch:sbCleanText(b.char,2),gloss:sbCleanText(b.note,48),label:sbCleanText(b.note,6),role:'字面物件'}))
+  };
+}
+
 function sbWhitelistResolveKey(rawKey){
   const k=sbCleanText(rawKey,12);
   if(!k)return '';
@@ -3703,7 +3724,7 @@ async function sbTryRemoteApi(phrase,reqId){
   sbStartEnchant(phrase);
   const ctrl=new AbortController();
   SB.apiAbort=ctrl;
-  const tid=setTimeout(()=>{try{ctrl.abort();}catch(e){}},3500);
+  const tid=setTimeout(()=>{try{ctrl.abort();}catch(e){}},9000);
   try{
     let res;
     if(url.includes('{phrase}')){
@@ -3716,7 +3737,7 @@ async function sbTryRemoteApi(phrase,reqId){
     if(!res||!res.ok)throw new Error('non-2xx');
     const data=await res.json();
     if(reqId!==SB.reqSeq)return;
-    const valid=sbValidateApiPayload(data);
+    const valid=sbValidateApiPayload(sbAdaptProxyPayload(data,phrase));
     if(!valid)throw new Error('bad-schema');
     if(SB.props.some(p=>p.dragging)){
       SB.pendingApi={reqId,phrase,data:valid};
