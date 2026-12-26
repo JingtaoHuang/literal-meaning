@@ -304,6 +304,33 @@ html.embed-auto .screen,html.embed-auto .overlay,html.embed-auto #fx,html.embed-
 .sb-chip{appearance:none;border:1.8px solid var(--ink);background:var(--paper);padding:4px 10px;font:700 13.5px var(--serif);cursor:pointer;border-radius:2px;transition:transform .1s,background .15s;touch-action:manipulation}
 .sb-chip:hover,.sb-chip.on{background:var(--ink);color:var(--paper)}
 .sb-chip.on{background:var(--red);border-color:var(--ink);color:#fff8ea}
+/* ---------- 紧急工单 · AI裁判 ---------- */
+.judge-panel{margin-top:12px;border:2.5px solid var(--red);background:#fffaf0;padding:12px 14px;box-shadow:3px 4px 0 rgba(194,58,34,.18);min-width:0}
+.judge-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.judge-title{margin:0;font:900 17px var(--serif);letter-spacing:.12em;color:var(--red-d);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.judge-title .judge-seal{background:var(--red);color:#fff8ea;font:900 11.5px var(--sans);letter-spacing:.16em;padding:2px 7px;transform:rotate(-2deg)}
+.judge-task{font:700 clamp(17px,2.6vw,21px)/1.45 var(--serif);letter-spacing:.04em;border-left:4px solid var(--red);background:var(--paper);padding:7px 11px;margin:10px 0;overflow-wrap:anywhere}
+.judge-form{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.judge-form .sb-input{flex:1 1 200px;min-width:0}
+.judge-form .btn{padding:.55em 1em;font-size:15px}
+.judge-hint{font-size:12.5px;color:var(--muted);line-height:1.55;margin:8px 0 0}
+.judge-result{margin-top:12px;border:2px dashed var(--ink);background:var(--paper);padding:12px;min-width:0}
+.judge-result[hidden]{display:none}
+.judge-src{display:inline-block;background:var(--red);color:#fff8ea;font-size:11.5px;font-weight:700;letter-spacing:.14em;padding:2px 9px}
+.judge-src.local{background:var(--ink);color:var(--paper)}
+.judge-grade-row{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:6px}
+.judge-grade{font:900 clamp(30px,6vw,44px)/1.15 var(--serif);letter-spacing:.08em}
+.judge-grade.g-top{color:var(--gold)}
+.judge-grade.g-mid{color:var(--jade)}
+.judge-grade.g-bad{color:var(--red)}
+.judge-score{font:900 22px var(--serif);color:var(--ink2)}
+.judge-echo{font-size:13px;color:var(--muted);margin:4px 0 0;overflow-wrap:anywhere}
+.judge-reason{font-size:14.5px;line-height:1.65;margin:8px 0 10px;overflow-wrap:anywhere}
+.judge-result .btn{padding:.48em 1em;font-size:14px}
+@media (max-width:600px){
+  .judge-panel{padding:10px}
+  .judge-form .btn{flex:1 1 auto}
+}
 .sb-stage-box{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
 .sb-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1.5px dashed var(--paper3);padding-bottom:8px}
 .sb-bar-info{font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -586,6 +613,30 @@ html.embed-auto .screen,html.embed-auto .overlay,html.embed-auto #fx,html.embed-
       </form>
       <div class="sb-presets" id="sb-presets" aria-label="预设词条">
         <span class="sb-presets-lbl">预设样本：</span>
+      </div>
+
+      <div class="judge-panel" id="judge-panel">
+        <div class="judge-head">
+          <h3 class="judge-title"><span class="judge-seal">紧急</span>紧急工单 · AI裁判</h3>
+          <button class="btn ghost" id="judge-swap" type="button">换一单</button>
+        </div>
+        <p class="judge-task" id="judge-task">老板在会议上滔滔不绝停不下来</p>
+        <form class="judge-form" id="judge-form" autocomplete="off">
+          <label class="sr" for="judge-input">输入解法词，十二字以内</label>
+          <input class="sb-input" id="judge-input" type="text" maxlength="12" placeholder="用一个词按字面意思解决它，如：釜底抽薪">
+          <button class="btn primary" id="judge-run" type="submit">请AI裁判判定</button>
+        </form>
+        <p class="judge-hint">玩法：抽到一单荒诞工单，用成语、热梗或短语（12字内）按字面意思硬解，AI裁判只认字面逻辑——比喻在这里一律不算数。</p>
+        <div class="judge-result" id="judge-result" hidden aria-live="polite">
+          <span class="judge-src" id="judge-src">AI裁判实时判定</span>
+          <div class="judge-grade-row">
+            <span class="judge-grade" id="judge-grade"></span>
+            <span class="judge-score" id="judge-score"></span>
+          </div>
+          <p class="judge-echo" id="judge-echo"></p>
+          <p class="judge-reason" id="judge-reason"></p>
+          <button class="btn" id="judge-again" type="button">再来一单</button>
+        </div>
       </div>
     </div>
 
@@ -4240,6 +4291,200 @@ function closePosterModal(){$('#poster-modal').hidden=true;}
     $('#sb-msg').textContent=`已将「${SB.phrase}」存入本地收藏档案柜！`;
     sfx.star(2);
   });
+})();
+
+/* ================= 紧急工单 · AI裁判（judge 模式） =================
+ * 后端 FC 代理 mode=judge：POST {mode,phrase,task} ->
+ * {ok:true,mode:"judge",grade,score,reason,anim}。失败/超时静默降级本地裁判，
+ * 并如实标注「本地裁判兜底（AI未接通）」，绝不冒充 AI。 */
+const JUDGE_TASKS=[
+  '老板在会议上滔滔不绝停不下来',
+  '手机只剩百分之一电还要导航回家',
+  '火锅太辣全桌冒汗',
+  '电梯卡在两层之间',
+  '猫把水杯推到桌边盯着你',
+  '截稿就在今晚但脑子一片空白',
+  '雨伞被大风吹翻了骨架',
+  '钥匙锁在屋里人站在门外',
+  '闹钟响了八遍还是起不来床',
+  '排队两小时轮到你时窗口关了'
+];
+const JUDGE_GRADES=['神反转','勉强过关','彻底翻车'];
+const JUDGE_ANIMS=['fire','water','fly','break','sink','grow','none'];
+
+/* 纯函数：校验并规范化 judge 响应，坏数据返回 null（anim 不合规时降为 none，不整单作废） */
+function judgeParse(data){
+  if(!data||typeof data!=='object'||Array.isArray(data))return null;
+  if(data.ok!==true)return null;
+  if(data.mode!==undefined&&data.mode!=='judge')return null;
+  if(JUDGE_GRADES.indexOf(data.grade)<0)return null;
+  if(typeof data.score==='boolean'||data.score===null||data.score===''||data.score===undefined)return null;
+  const scoreNum=Number(data.score);
+  if(!Number.isFinite(scoreNum))return null;
+  if(typeof data.reason!=='string')return null;
+  const reason=data.reason.replace(/[\u0000-\u001F\u007F]/g,' ').replace(/\s+/g,' ').trim().slice(0,160);
+  if(!reason)return null;
+  return{
+    grade:data.grade,
+    score:Math.max(0,Math.min(100,Math.round(scoreNum))),
+    reason,
+    anim:JUDGE_ANIMS.indexOf(data.anim)>=0?data.anim:'none'
+  };
+}
+
+/* 纯函数：本地兜底裁判。按字面关键词启发式给分：动作字、与工单重合字、
+ * 四字成语形态、已知词库词条加分，再加确定性哈希抖动（同词同单结果稳定）。 */
+function judgeLocal(phrase,task,knownIdiom){
+  const p=String(phrase||'').trim(),t=String(task||'');
+  const cats=[['fire',/[火烧烤辣烫炎]/],['water',/[水浇泼冰雪雨冻凉]/],['fly',/[飞吹风飘升蹦跳]/],
+              ['break',/[砸破剪断劈裂碎砍]/],['sink',/[沉落掉陷埋]/],['grow',/[长种开花芽生]/]];
+  let anim='none',score=36,animAt=Infinity;
+  for(const pair of cats){const m=p.match(pair[1]);if(m&&m.index<animAt){animAt=m.index;anim=pair[0];}}
+  if(anim!=='none')score+=16;
+  if(/[捂堵封关拔塞锁停喂抱拖按推拉踢踩]/.test(p))score+=14;
+  const overlap=[...new Set([...p])].filter(c=>t.indexOf(c)>=0).length;
+  score+=Math.min(18,overlap*6);
+  const len=[...p].length;
+  score+=len===4?10:(len>=2&&len<=3?6:(len>4?4:0));
+  if(knownIdiom)score+=14;
+  let h=0;for(const c of p+'|'+t)h=(h*31+c.codePointAt(0))%997;
+  score+=h%11;
+  score=Math.max(5,Math.min(96,score));
+  const grade=score>=80?'神反转':(score>=50?'勉强过关':'彻底翻车');
+  const reason=grade==='神反转'
+    ?`本地按字面推演：「${p}」真在现场照字面执行，工单当场被物理层面解决，比喻输得心服口服。`
+    :(grade==='勉强过关'
+      ?`本地按字面推演：「${p}」照字面执行能把场面搅动起来，工单算被糊弄过去了，但离漂亮还差一截。`
+      :`本地按字面推演：「${p}」照字面执行后现场毫无变化，工单原封不动，管理局建议换个更较真的词。`);
+  return{grade,score,reason,anim};
+}
+
+(()=>{
+  const taskEl=$('#judge-task'),inputEl=$('#judge-input'),runBtn=$('#judge-run'),
+        swapBtn=$('#judge-swap'),againBtn=$('#judge-again'),resultEl=$('#judge-result'),
+        srcEl=$('#judge-src'),gradeEl=$('#judge-grade'),scoreEl=$('#judge-score'),
+        echoEl=$('#judge-echo'),reasonEl=$('#judge-reason');
+  if(!taskEl||!inputEl||!runBtn)return;
+  let taskIdx=Math.floor(Math.random()*JUDGE_TASKS.length),busy=false;
+
+  function showTask(){
+    taskEl.textContent=JUDGE_TASKS[taskIdx];
+  }
+  function nextTask(clearInput){
+    let n=taskIdx;
+    while(JUDGE_TASKS.length>1&&n===taskIdx)n=Math.floor(Math.random()*JUDGE_TASKS.length);
+    taskIdx=n;showTask();
+    resultEl.hidden=true;
+    if(clearInput)inputEl.value='';
+    inputEl.focus();
+  }
+  function judgeFx(anim,grade){
+    const byAnim={
+      fire:{colors:[RED,GOLD],sfx:()=>sfx.sizzle()},
+      water:{colors:[JADE,'#93aea5','#fffaf0'],sfx:()=>sfx.splash()},
+      fly:{colors:[GOLD,JADE,RED],sfx:()=>sfx.whoosh()},
+      break:{colors:[RED,INK,PAPER2],sfx:()=>sfx.hammer()},
+      sink:{colors:[JADE,INK],sfx:()=>sfx.squish()},
+      grow:{colors:[JADE,GOLD],sfx:()=>sfx.pop()},
+      none:{colors:[RED,GOLD,INK],sfx:()=>sfx.pop()}
+    };
+    const fx=byAnim[anim]||byAnim.none;
+    let n=20,speed=280,colors=fx.colors,shape='dot';
+    if(grade==='神反转'){n=44;speed=380;colors=[GOLD,GOLD,RED,'#fff4e4'];shape='star';sfx.success();}
+    else if(grade==='彻底翻车'){n=10;speed=170;colors=[RED,INK];sfx.wrong();}
+    else fx.sfx();
+    const r=resultEl.getBoundingClientRect();
+    burst(r.left+r.width/2,Math.max(40,r.top+30),{n,colors,speed,shape});
+    sbBurst(400,190,{n:Math.ceil(n/2),colors,speed:Math.round(speed*.8),shape});
+  }
+  function render(result,isAI,phrase,task){
+    resultEl.hidden=false;
+    srcEl.textContent=isAI?'AI裁判实时判定':'本地裁判兜底（AI未接通）';
+    srcEl.classList.toggle('local',!isAI);
+    gradeEl.textContent=result.grade;
+    gradeEl.className='judge-grade '+(result.grade==='神反转'?'g-top':(result.grade==='勉强过关'?'g-mid':'g-bad'));
+    scoreEl.textContent=result.score+' 分';
+    echoEl.textContent='工单：「'+task+'」 · 你的解法：「'+phrase+'」';
+    reasonEl.textContent=result.reason;
+    againBtn.hidden=false;
+    judgeFx(result.anim,result.grade);
+    sbSay('紧急工单判定：'+result.grade+'，'+result.score+' 分'+(isAI?'（AI裁判实时判定）':'（本地裁判兜底）'));
+  }
+  function renderNotice(msg){
+    resultEl.hidden=false;
+    srcEl.textContent='字面管理局窗口';
+    srcEl.classList.add('local');
+    gradeEl.textContent='退件';
+    gradeEl.className='judge-grade g-bad';
+    scoreEl.textContent='';
+    echoEl.textContent='';
+    reasonEl.textContent=msg;
+    againBtn.hidden=true;
+  }
+
+  swapBtn.addEventListener('click',()=>{if(busy)return;ac();sfx.click();nextTask(true);});
+  againBtn.addEventListener('click',()=>{if(busy)return;ac();sfx.pop();nextTask(true);});
+
+  $('#judge-form').addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(busy)return;
+    ac();
+    const phrase=(inputEl.value||'').trim();
+    const task=JUDGE_TASKS[taskIdx];
+    if(!phrase||[...phrase].length>12){
+      renderNotice('解法词不能为空、且须在 12 字以内——裁判只受理短小精悍的字面解法。');
+      inputEl.classList.remove('shake');void inputEl.offsetWidth;inputEl.classList.add('shake');
+      sfx.wrong();inputEl.focus();return;
+    }
+    if(sbCheckSafety(phrase).blocked){
+      renderNotice('该解法词已被管理局封存，本窗口不受理——换个正经成语或热梗再来解单。');
+      inputEl.classList.remove('shake');void inputEl.offsetWidth;inputEl.classList.add('shake');
+      sfx.wrong();sbSay('紧急工单解法已被安全护栏退件，请换个词。');return;
+    }
+    busy=true;
+    runBtn.disabled=true;swapBtn.disabled=true;
+    const runLabel=runBtn.textContent;
+    runBtn.textContent='裁判正在按字面逻辑审理…';
+    resultEl.hidden=false;
+    srcEl.textContent='审理中';
+    srcEl.classList.remove('local');
+    gradeEl.textContent='审理中…';
+    gradeEl.className='judge-grade';
+    scoreEl.textContent='';
+    echoEl.textContent='工单：「'+task+'」 · 你的解法：「'+phrase+'」';
+    reasonEl.textContent='裁判正在把每个字都当真，请稍候（最长约 9 秒）。';
+    againBtn.hidden=true;
+    sfx.tick();
+    let parsed=null;
+    const endpoint=typeof OFFICIAL_API_ENDPOINT==='string'?OFFICIAL_API_ENDPOINT.trim():'';
+    if(endpoint){
+      const ctrl=new AbortController();
+      const tid=setTimeout(()=>{try{ctrl.abort();}catch(err){}},9000);
+      try{
+        const res=await fetch(endpoint,{
+          method:'POST',
+          headers:{'Content-Type':'application/json','Accept':'application/json'},
+          body:JSON.stringify({mode:'judge',phrase,task}),
+          signal:ctrl.signal
+        });
+        if(!res||!res.ok)throw new Error('non-2xx');
+        parsed=judgeParse(await res.json());
+        if(!parsed)throw new Error('bad-schema');
+      }catch(err){
+        parsed=null; /* 静默降级本地裁判，下方如实标注 */
+      }finally{
+        clearTimeout(tid);
+      }
+    }
+    busy=false;
+    runBtn.disabled=false;swapBtn.disabled=false;
+    runBtn.textContent=runLabel;
+    if(parsed)render(parsed,true,phrase,task);
+    else render(judgeLocal(phrase,task,!!sbLookupDB(phrase)),false,phrase,task);
+  });
+
+  showTask();
+  window.__ZM_JUDGE={judgeParse,judgeLocal,JUDGE_TASKS};
 })();
 
 /* ================= GLOBAL KEYS ================= */
